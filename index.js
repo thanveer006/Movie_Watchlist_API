@@ -120,28 +120,17 @@ app.post("/logout", (req, res) => {
 // Movies
 app.get("/movies", authMiddleware, (req, res) => {
   const user = users.find((u) => u.id === req.session.userId);
-  const { status } = req.query;
-
-  let movies = user.movies;
-  if (status === "watched") {
-    movies = movies.filter((m) => m.watched);
-  } else if (status === "unwatched") {
-    movies = movies.filter((m) => !m.watched);
-  }
-
-  res.json(movies);
+  res.json(user.movies);
 });
 
 app.post(
   "/movies",
   authMiddleware,
-  upload.single("poster"), // multer middleware
+  upload.single("poster"),
   (req, res) => {
     const { movietitle, language } = req.body;
     if (!movietitle || !language) {
-      return res
-        .status(400)
-        .json({ error: "Movie title and language required" });
+      return res.status(400).json({ error: "Movie title and language required" });
     }
 
     const user = users.find((u) => u.id === req.session.userId);
@@ -159,7 +148,8 @@ app.post(
   }
 );
 
-app.put("/movies/:id", authMiddleware, (req, res) => {
+// Toggle watched
+app.patch("/movies/:id/toggle", authMiddleware, (req, res) => {
   const user = users.find((u) => u.id === req.session.userId);
   const movie = user.movies.find((m) => m.id === parseInt(req.params.id));
 
@@ -167,14 +157,11 @@ app.put("/movies/:id", authMiddleware, (req, res) => {
     return res.status(404).json({ error: "Movie not found" });
   }
 
-  const { movietitle, language, watched } = req.body;
-  if (movietitle !== undefined) movie.movietitle = movietitle;
-  if (language !== undefined) movie.language = language;
-  if (watched !== undefined) movie.watched = watched;
-
-  res.json({ message: "Movie updated", movie });
+  movie.watched = !movie.watched;
+  res.json({ message: "Toggled watched status", movie });
 });
 
+// Delete movie
 app.delete("/movies/:id", authMiddleware, (req, res) => {
   const user = users.find((u) => u.id === req.session.userId);
   const index = user.movies.findIndex((m) => m.id === parseInt(req.params.id));

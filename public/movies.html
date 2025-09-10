@@ -7,18 +7,22 @@
 </head>
 <body>
   <div class="container">
-    <h2>My Movies</h2>
+    <header>
+      <h2> My Movies</h2>
+      <button id="logoutBtn">Logout</button>
+    </header>
+
+    <div id="movieMsg"></div>
 
     <form id="movieForm" enctype="multipart/form-data">
       <input type="text" name="movietitle" placeholder="Movie Title" required />
       <input type="text" name="language" placeholder="Language" required />
       <input type="file" name="poster" accept="image/*" />
-      <button type="submit">Add Movie</button>
+      <button type="submit">➕ Add Movie</button>
     </form>
 
-    <button id="logoutBtn">Logout</button>
-    <h3>Movie List</h3>
-    <ul id="movieList"></ul>
+    <h3>Movie Collection</h3>
+    <div id="movieGrid" class="grid"></div>
   </div>
   <script src="script.js"></script>
 </body>

@@ -1,3 +1,9 @@
+function showMessage(containerId, message, type = "success") {
+  const box = document.getElementById(containerId);
+  box.innerHTML = `<div class="message ${type}">${message}</div>`;
+  setTimeout(() => (box.innerHTML = ""), 3000);
+}
+
 // Handle register
 if (document.getElementById("registerForm")) {
   document.getElementById("registerForm").addEventListener("submit", async (e) => {
@@ -12,10 +18,11 @@ if (document.getElementById("registerForm")) {
     });
 
     const data = await res.json();
-    alert(data.message || data.error);
-
     if (res.ok) {
-      window.location.href = "login.html";
+      showMessage("registerMsg", data.message, "success");
+      setTimeout(() => (window.location.href = "login.html"), 1000);
+    } else {
+      showMessage("registerMsg", data.error, "error");
     }
   });
 }
@@ -34,10 +41,11 @@ if (document.getElementById("loginForm")) {
     });
 
     const data = await res.json();
-    alert(data.message || data.error);
-
     if (res.ok) {
-      window.location.href = "movies.html";
+      showMessage("loginMsg", data.message, "success");
+      setTimeout(() => (window.location.href = "movies.html"), 1000);
+    } else {
+      showMessage("loginMsg", data.error, "error");
     }
   });
 }
@@ -47,21 +55,58 @@ if (document.getElementById("movieForm")) {
   async function fetchMovies() {
     const res = await fetch("/movies");
     if (!res.ok) {
-      alert("Please login again.");
-      window.location.href = "login.html";
+      showMessage("movieMsg", "Please login again.", "error");
+      setTimeout(() => (window.location.href = "login.html"), 1500);
       return;
     }
     const movies = await res.json();
-    const list = document.getElementById("movieList");
-    list.innerHTML = "";
+    const grid = document.getElementById("movieGrid");
+    grid.innerHTML = "";
+
     movies.forEach((m) => {
-      const li = document.createElement("li");
-      li.innerHTML = `
-        <strong>${m.movietitle}</strong> (${m.language}) - 
-        ${m.watched ? "✅ Watched" : "❌ Not Watched"}
-        ${m.poster ? `<br><img src="${m.poster}" width="120">` : ""}
+      const card = document.createElement("div");
+      card.className = "card";
+      card.innerHTML = `
+        ${m.poster ? `<img src="${m.poster}" alt="Poster">` : ""}
+        <h3>${m.movietitle}</h3>
+        <p>${m.language}</p>
+        <p>${m.watched ? "✅ Watched" : " Not Watched"}</p>
+        <button class="toggleBtn" data-id="${m.id}">
+          ${m.watched ? "Mark Unwatched" : "Mark Watched"}
+        </button>
+        <button class="deleteBtn" data-id="${m.id}">Delete</button>
       `;
-      list.appendChild(li);
+      grid.appendChild(card);
+    });
+
+    // Toggle watched
+    document.querySelectorAll(".toggleBtn").forEach((btn) => {
+      btn.addEventListener("click", async () => {
+        const id = btn.dataset.id;
+        const res = await fetch(`/movies/${id}`, {
+          method: "PUT",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ watched: btn.innerText === "Mark Watched" }),
+        });
+        const data = await res.json();
+        if (res.ok) {
+          showMessage("movieMsg", "Movie updated", "success");
+          fetchMovies();
+        }
+      });
+    });
+
+    // Delete movie
+    document.querySelectorAll(".deleteBtn").forEach((btn) => {
+      btn.addEventListener("click", async () => {
+        const id = btn.dataset.id;
+        const res = await fetch(`/movies/${id}`, { method: "DELETE" });
+        const data = await res.json();
+        if (res.ok) {
+          showMessage("movieMsg", "Movie deleted", "success");
+          fetchMovies();
+        }
+      });
     });
   }
 
@@ -69,14 +114,15 @@ if (document.getElementById("movieForm")) {
     e.preventDefault();
     const formData = new FormData(e.target);
 
-    const res = await fetch("/movies", {
-      method: "POST",
-      body: formData,
-    });
-
+    const res = await fetch("/movies", { method: "POST", body: formData });
     const data = await res.json();
-    alert(data.message || data.error);
-    if (res.ok) fetchMovies();
+    if (res.ok) {
+      showMessage("movieMsg", data.message, "success");
+      e.target.reset();
+      fetchMovies();
+    } else {
+      showMessage("movieMsg", data.error, "error");
+    }
   });
 
   document.getElementById("logoutBtn").addEventListener("click", async () => {
