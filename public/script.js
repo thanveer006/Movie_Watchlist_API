@@ -4,7 +4,7 @@ function showMessage(containerId, message, type = "success") {
   setTimeout(() => (box.innerHTML = ""), 3000);
 }
 
-// Handle register
+// Register
 if (document.getElementById("registerForm")) {
   document.getElementById("registerForm").addEventListener("submit", async (e) => {
     e.preventDefault();
@@ -27,7 +27,7 @@ if (document.getElementById("registerForm")) {
   });
 }
 
-// Handle login
+// Login
 if (document.getElementById("loginForm")) {
   document.getElementById("loginForm").addEventListener("submit", async (e) => {
     e.preventDefault();
@@ -50,7 +50,7 @@ if (document.getElementById("loginForm")) {
   });
 }
 
-// Handle movies
+// Movies Page
 if (document.getElementById("movieForm")) {
   async function fetchMovies() {
     const res = await fetch("/movies");
@@ -70,7 +70,7 @@ if (document.getElementById("movieForm")) {
         ${m.poster ? `<img src="${m.poster}" alt="Poster">` : ""}
         <h3>${m.movietitle}</h3>
         <p>${m.language}</p>
-        <p>${m.watched ? "✅ Watched" : " Not Watched"}</p>
+        <p>${m.watched ? "✅ Watched" : "Not Watched"}</p>
         <button class="toggleBtn" data-id="${m.id}">
           ${m.watched ? "Mark Unwatched" : "Mark Watched"}
         </button>
@@ -83,15 +83,13 @@ if (document.getElementById("movieForm")) {
     document.querySelectorAll(".toggleBtn").forEach((btn) => {
       btn.addEventListener("click", async () => {
         const id = btn.dataset.id;
-        const res = await fetch(`/movies/${id}`, {
-          method: "PUT",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ watched: btn.innerText === "Mark Watched" }),
-        });
+        const res = await fetch(`/movies/${id}/toggle`, { method: "PATCH" });
         const data = await res.json();
         if (res.ok) {
           showMessage("movieMsg", "Movie updated", "success");
           fetchMovies();
+        } else {
+          showMessage("movieMsg", data.error, "error");
         }
       });
     });
@@ -105,11 +103,14 @@ if (document.getElementById("movieForm")) {
         if (res.ok) {
           showMessage("movieMsg", "Movie deleted", "success");
           fetchMovies();
+        } else {
+          showMessage("movieMsg", data.error, "error");
         }
       });
     });
   }
 
+  // Add movie
   document.getElementById("movieForm").addEventListener("submit", async (e) => {
     e.preventDefault();
     const formData = new FormData(e.target);
@@ -119,16 +120,17 @@ if (document.getElementById("movieForm")) {
     if (res.ok) {
       showMessage("movieMsg", data.message, "success");
       e.target.reset();
-      fetchMovies();
+      fetchMovies(); // ✅ Refresh movie list immediately
     } else {
       showMessage("movieMsg", data.error, "error");
     }
   });
 
+  // Logout
   document.getElementById("logoutBtn").addEventListener("click", async () => {
     await fetch("/logout", { method: "POST" });
     window.location.href = "login.html";
   });
 
-  fetchMovies();
+  fetchMovies(); // ✅ Load existing movies on page load
 }

@@ -19,6 +19,7 @@ let userId = 1;
 
 // Middleware
 app.use(express.json());
+app.use(express.urlencoded({ extended: true }));
 app.use(
   session({
     secret: process.env.SESSION_SECRET || "defaultsecret",
@@ -53,7 +54,7 @@ function fileFilter(req, file, cb) {
 
 const upload = multer({ storage, fileFilter });
 
-// Middleware for auth
+// Auth middleware
 function authMiddleware(req, res, next) {
   if (!req.session.userId) {
     return res.status(401).json({ error: "Unauthorized. Please login." });
@@ -66,7 +67,7 @@ app.get("/", (req, res) => {
   res.sendFile(path.join(__dirname, "public", "register.html"));
 });
 
-// Auth
+// Register
 app.post("/register", async (req, res) => {
   const { username, password } = req.body;
 
@@ -80,7 +81,7 @@ app.post("/register", async (req, res) => {
 
   const hashedPassword = await bcrypt.hash(password, 10);
 
-  const newUser = {
+  let newUser = {
     id: userId++,
     username,
     password: hashedPassword,
@@ -91,6 +92,7 @@ app.post("/register", async (req, res) => {
   res.status(201).json({ message: "User registered successfully" });
 });
 
+// Login
 app.post("/login", async (req, res) => {
   const { username, password } = req.body;
   const user = users.find((u) => u.username === username);
@@ -103,6 +105,7 @@ app.post("/login", async (req, res) => {
   res.json({ message: "Login successful" });
 });
 
+// Current user
 app.get("/me", (req, res) => {
   if (!req.session.userId) {
     return res.status(401).json({ error: "Not logged in" });
@@ -111,6 +114,7 @@ app.get("/me", (req, res) => {
   res.json({ id: user.id, username: user.username });
 });
 
+// Logout
 app.post("/logout", (req, res) => {
   req.session.destroy(() => {
     res.json({ message: "Logged out" });
@@ -123,30 +127,26 @@ app.get("/movies", authMiddleware, (req, res) => {
   res.json(user.movies);
 });
 
-app.post(
-  "/movies",
-  authMiddleware,
-  upload.single("poster"),
-  (req, res) => {
-    const { movietitle, language } = req.body;
-    if (!movietitle || !language) {
-      return res.status(400).json({ error: "Movie title and language required" });
-    }
-
-    const user = users.find((u) => u.id === req.session.userId);
-
-    const newMovie = {
-      id: Date.now(),
-      movietitle,
-      language,
-      watched: false,
-      poster: req.file ? `/uploads/${req.file.filename}` : null,
-    };
-
-    user.movies.push(newMovie);
-    res.status(201).json({ message: "Movie added", movie: newMovie });
+// Add movie
+app.post("/movies", authMiddleware, upload.single("poster"), (req, res) => {
+  const { movietitle, language } = req.body;
+  if (!movietitle || !language) {
+    return res.status(400).json({ error: "Movie title and language required" });
   }
-);
+
+  const user = users.find((u) => u.id === req.session.userId);
+
+  const newMovie = {
+    id: Date.now(),
+    movietitle,
+    language,
+    watched: false,
+    poster: req.file ? `/uploads/${req.file.filename}` : null,
+  };
+
+  user.movies.push(newMovie);
+  res.status(201).json({ message: "Movie added", movie: newMovie });
+});
 
 // Toggle watched
 app.patch("/movies/:id/toggle", authMiddleware, (req, res) => {
